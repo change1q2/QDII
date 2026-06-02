@@ -1,0 +1,357 @@
+data_source: mock
+refresh_interval: 30
+log_level: INFO
+history_dir: data_history
+default_threshold: 0.01
+
+ibkr:
+  host: "127.0.0.1"
+  port: 7497
+  client_id: 11
+
+alert:
+  enabled: false
+  webhook_url: ""
+  cooldown_seconds: 300
+
+etfs:
+  513730:
+    wind_code: "513730.SH"
+    us_symbol: "INDA"
+    name: "东南亚科技ETF"
+    index: "印度"
+    title: "泰柏瑞南方东英新交所泛东南亚科技ETF"
+    lof_limit: 0
+    position: 0.05
+    score: 38.89
+    threshold: 0.01
+  520580:
+    wind_code: "520580.SH"
+    us_symbol: "INDA"
+    name: "亚洲精选ETF"
+    index: "印度"
+    title: "招商利安新兴亚洲精选ETF"
+    lof_limit: 0
+    position: 0
+    score: 16.54
+    threshold: 0.01
+  164824:
+    wind_code: "164824.SZ"
+    us_symbol: "INDA"
+    name: "印度基金LOF"
+    index: "印度"
+    title: "工银印度市场人民币"
+    lof_limit: 500000
+    position: 0
+    score: 1.47
+    threshold: 0.01
+  159329:
+    wind_code: "159329.SZ"
+    us_symbol: "KSA"
+    name: "沙特ETF"
+    index: "沙特"
+    title: "南方基金南方东英沙特阿拉伯ETF"
+    lof_limit: 0
+    position: 0
+    score: 11.75
+    threshold: 0.01
+  513880:
+    wind_code: "513880.SH"
+    us_symbol: "EWJ"
+    name: "日经225ETF"
+    index: "日经225"
+    title: "华安三菱日联日经225ETF"
+    lof_limit: 0
+    position: 0
+    score: 0
+    threshold: 0.01
+  513000:
+    wind_code: "513000.SH"
+    us_symbol: "EWJ"
+    name: "日经225ETF"
+    index: "日经225"
+    title: "易方达日兴资管日经225ETF"
+    lof_limit: 0
+    position: 0
+    score: 0
+    threshold: 0.01
+  159866:
+    wind_code: "159866.SZ"
+    us_symbol: "EWJ"
+    name: "日经225ETF"
+    index: "日经225"
+    title: "工银大和日经225ETF"
+    lof_limit: 0
+    position: 0.07
+    score: 27.59
+    threshold: 0.01
+  513800:
+    wind_code: "513800.SH"
+    us_symbol: "EWJ"
+    name: "日本ETF"
+    index: "日本"
+    title: "南方东证指数ETF"
+    lof_limit: 0
+    position: 0.05
+    score: 7.09
+    threshold: 0.01
+  513100:
+    wind_code: "513100.SH"
+    us_symbol: "QQQ"
+    name: "纳指100ETF"
+    index: "纳斯达克100"
+    title: "国泰纳斯达克100ETF"
+    lof_limit: 0
+    position: 0
+    score: 0
+    threshold: 0.01
+  159501:
+    wind_code: "159501.SZ"
+    us_symbol: "QQQ"
+    name: "纳指100ETF"
+    index: "纳斯达克100"
+    title: "嘉实纳斯达克100ETF"
+    lof_limit: 0
+    position: 0
+    score: 0
+    threshold: 0.01
+  513300:
+    wind_code: "513300.SH"
+    us_symbol: "QQQ"
+    name: "纳指100ETF"
+    index: "纳斯达克100"
+    title: "华夏纳斯达克100ETF"
+    lof_limit: 0
+    position: 0
+    score: 0
+    threshold: 0.01
+  159696:
+    wind_code: "159696.SZ"
+    us_symbol: "QQQ"
+    name: "纳指100ETF"
+    index: "纳斯达克100"
+    title: "易方达纳斯达克100ETF"
+    lof_limit: 0
+    position: 0
+    score: 0
+    threshold: 0.01
+  501300:
+    wind_code: "501300.SH"
+    us_symbol: "USDU"
+    name: "美元债LOF"
+    index: "美元债"
+    title: "海富通美元收益人民币"
+    lof_limit: 0
+    position: 0
+    score: 1.18
+    threshold: 0.008
+  159577:
+    wind_code: "159577.SZ"
+    us_symbol: "SPY"
+    name: "美国50ETF"
+    index: "美国50"
+    title: "汇添富MSCI美国50ETF"
+    lof_limit: 0
+    position: 0
+    score: 0
+    threshold: 0.01
+  159502:
+    wind_code: "159502.SZ"
+    us_symbol: "XLV"
+    name: "美国医药ETF"
+    index: "美股医药"
+    title: "嘉实标普生物科技精选行业ETF"
+    lof_limit: 0
+    position: 0.07
+    score: 38.88
+    threshold: 0.01
+  513290:
+    wind_code: "513290.SH"
+    us_symbol: "XBI"
+    name: "美国医药ETF"
+    index: "美股医药"
+    title: "汇添富纳斯达克生物科技ETF"
+    lof_limit: 0
+    position: 0.08
+    score: 37.25
+    threshold: 0.01
+  159529:
+    wind_code: "159529.SZ"
+    us_symbol: "XLY"
+    name: "美国消费ETF"
+    index: "美股消费"
+    title: "景顺长城标普消费精选ETF"
+    lof_limit: 0
+    position: 0
+    score: 50
+    threshold: 0.01
+  162415:
+    wind_code: "162415.SZ"
+    us_symbol: "XLY"
+    name: "美国消费LOF"
+    index: "美股消费"
+    title: "华宝标普美国品质人民币A"
+    lof_limit: 3000
+    position: 0.05
+    score: 8.68
+    threshold: 0.01
+  513400:
+    wind_code: "513400.SH"
+    us_symbol: "DIA"
+    name: "美国ETF"
+    index: "美股"
+    title: "鹏华道琼斯工业平均ETF"
+    lof_limit: 0
+    position: 0.1
+    score: 14.46
+    threshold: 0.01
+  513080:
+    wind_code: "513080.SH"
+    us_symbol: "EWQ"
+    name: "法国ETF"
+    index: "法国"
+    title: "华安法国CAC40ETF"
+    lof_limit: 0
+    position: 0.08
+    score: 25.14
+    threshold: 0.01
+  159561:
+    wind_code: "159561.SZ"
+    us_symbol: "EWG"
+    name: "德国ETF"
+    index: "德国"
+    title: "嘉实德国DAXETF"
+    lof_limit: 0
+    position: 0.08
+    score: 31.16
+    threshold: 0.01
+  513030:
+    wind_code: "513030.SH"
+    us_symbol: "EWG"
+    name: "德国ETF"
+    index: "德国"
+    title: "华安德国DAXETF"
+    lof_limit: 0
+    position: 0.08
+    score: 22.91
+    threshold: 0.01
+  160416:
+    wind_code: "160416.SZ"
+    us_symbol: "XLE"
+    name: "全球油气LOF"
+    index: "大宗原油-全球龙头"
+    title: "华安标普全球石油A"
+    lof_limit: 0
+    position: 0
+    score: 46.33
+    threshold: 0.01
+  159981:
+    wind_code: "159981.SZ"
+    us_symbol: "XLE"
+    name: "能源化工ETF"
+    index: "大宗原油-能源化工"
+    title: "能源化工ETF建信"
+    lof_limit: 0
+    position: 0
+    score: 17.02
+    threshold: 0.01
+  501018:
+    wind_code: "501018.SH"
+    us_symbol: "USO"
+    name: "原油LOF"
+    index: "大宗原油-美油+布伦特"
+    title: "南方原油A"
+    lof_limit: 0
+    position: 0
+    score: 0
+    threshold: 0.01
+  161129:
+    wind_code: "161129.SZ"
+    us_symbol: "USO"
+    name: "原油LOF"
+    index: "大宗原油-美油+布伦特"
+    title: "易方达原油人民币"
+    lof_limit: 0
+    position: 0
+    score: 61.05
+    threshold: 0.01
+  513350:
+    wind_code: "513350.SH"
+    us_symbol: "XOP"
+    name: "美国油气ETF"
+    index: "大宗原油-美国中小"
+    title: "国标普石油天然气勘探及生产精选行业ETF"
+    lof_limit: 0
+    position: 0
+    score: 0
+    threshold: 0.01
+  159518:
+    wind_code: "159518.SZ"
+    us_symbol: "XOP"
+    name: "美国油气ETF"
+    index: "大宗原油-美国中小"
+    title: "华泰富石油天然气勘探及生产精选行业ETF"
+    lof_limit: 0
+    position: 0
+    score: 64.5
+    threshold: 0.01
+  160719:
+    wind_code: "160719.SZ"
+    us_symbol: "GLD"
+    name: "黄金LOF"
+    index: "大宗黄金"
+    title: "嘉实黄金(QDII-FOF-LOF)"
+    lof_limit: 0
+    position: 0.062
+    score: 35.81
+    threshold: 0.01
+  518850:
+    wind_code: "518850.SH"
+    us_symbol: "GLD"
+    name: "黄金ETF"
+    index: "大宗黄金"
+    title: "华夏黄金ETF"
+    lof_limit: 0
+    position: 0
+    score: 2.39
+    threshold: 0.01
+  164701:
+    wind_code: "164701.SZ"
+    us_symbol: "GLD"
+    name: "黄金及贵金属"
+    index: "大宗黄金"
+    title: "汇添富黄金及贵金属A"
+    lof_limit: 500
+    position: 0.04
+    score: 17.61
+    threshold: 0.01
+  161116:
+    wind_code: "161116.SZ"
+    us_symbol: "SLV"
+    name: "白银LOF"
+    index: "大宗贵-白银"
+    title: "国投瑞银白银LOF"
+    lof_limit: 0
+    position: 0
+    score: 0
+    threshold: 0.01
+  159985:
+    wind_code: "159985.SZ"
+    us_symbol: "SOYB"
+    name: "豆粕ETF"
+    index: "大宗豆粕"
+    title: "豆粕ETF"
+    lof_limit: 0
+    position: 0
+    score: 20.59
+    threshold: 0.01
+  513500:
+    wind_code: "513500.SH"
+    us_symbol: "SPY"
+    name: "标普500ETF"
+    index: "标普500"
+    title: "博时标普500ETF"
+    lof_limit: 0
+    position: 0
+    score: 0
+    threshold: 0.01
