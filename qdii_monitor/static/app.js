@@ -10,7 +10,9 @@ const searchInput = document.getElementById("searchInput");
 
 let latestResults = [];
 let latestPayload = null;
-const STORAGE_KEY = "qdii-dashboard-edits-v1";
+let editingCode = null;
+const STORAGE_KEY = "qdii-dashboard-edits-v2";
+const OLD_STORAGE_KEY = "qdii-dashboard-edits-v1";
 
 function loadEdits() {
   try {
@@ -30,12 +32,6 @@ function updateEdit(code, patch) {
   saveEdits(edits);
 }
 
-function positionDisplay(item, edits) {
-  const saved = edits[item.etf_code]?.position;
-  if (saved !== undefined && saved !== "") return `${Number(saved).toFixed(2)}%`;
-  if (item.position > 0) return pct(item.position);
-  return "--";
-}
 function pct(value) {
   return `${(Number(value) * 100).toFixed(2)}%`;
 }
@@ -44,88 +40,170 @@ function num(value, digits = 4) {
   return Number(value).toFixed(digits);
 }
 
+function parsePercent(value) {
+  const text = String(value ?? "").replace("%", "").trim();
+  if (!text) return 0;
+  return Number(text) / 100;
+}
+
+function getMergedItem(item, edits) {
+  const edit = edits[item.etf_code] || {};
+  return {
+    ...item,
+    etf_code_display: edit.etf_code ?? item.etf_code,
+    index: edit.index ?? item.index,
+    asset_class: edit.asset_class ?? item.asset_class,
+    title: edit.title ?? item.title,
+    us_symbol: edit.us_symbol ?? item.us_symbol,
+    lof_limit: edit.lof_limit ?? item.lof_limit,
+    estimated_nav: edit.estimated_nav ?? item.estimated_nav,
+    position_percent: edit.position_percent ?? (item.position > 0 ? item.position * 100 : ""),
+    etf_price: edit.etf_price ?? item.etf_price,
+    us_change: edit.us_change ?? item.us_change,
+    premium_rate: edit.premium_rate ?? item.premium_rate,
+    arbitrage: edit.arbitrage ?? (Math.abs(item.premium_rate) >= item.threshold ? "观察" : "不可"),
+    score: edit.score ?? item.score,
+  };
+}
+
 function rateClass(item) {
-  if (Math.abs(item.premium_rate) >= item.threshold) return "watch";
-  return item.premium_rate >= 0 ? "up" : "down";
+  if (Math.abs(Number(item.premium_rate)) >= item.threshold) return "watch";
+  return Number(item.premium_rate) >= 0 ? "up" : "down";
 }
 
 function scoreClass(score) {
-  if (score >= 40) return "high";
-  if (score >= 15) return "mid";
+  if (Number(score) >= 40) return "high";
+  if (Number(score) >= 15) return "mid";
   return "low";
 }
 
-function renderSnapshot(payload) {
-  latestPayload = payload;
-  const assetOrder = { "权益类": 0, "商品类": 1, "债权类": 2 };
-  latestResults = payload.results || [];
-  const edits = loadEdits();
-  const query = searchInput.value.trim().toLowerCase();
-  const results = latestResults.filter((item) => {
-    if (!query) return true;
-    const fields = [
-      item.etf_code,
-      item.index,
-      item.asset_class,
-      item.title,
-      item.us_symbol,
-      item.etf_name,
-      String(item.score),
-      pct(item.premium_rate),
-    ];
-    return fields.some((field) => String(field || "").toLowerCase().includes(query));
-  }).sort((a, b) => {
-    const classRank = (assetOrder[a.asset_class] ?? 99) - (assetOrder[b.asset_class] ?? 99);
-    if (classRank !== 0) return classRank;
-    return b.score - a.score;
-  });
-  rowsEl.innerHTML = results.map((item) => `
-    <tr>
-      <td><strong>${item.etf_code}</strong></td>
+function assetClassName(value) {
+  if (value === "商品类") return "commodity";
+  if (value === "债权类") return "bond";
+  return "equity";
+}
+
+function arbitrageClass(value) {
+  if (value === "可以") return "can";
+  if (value === "观察") return "watch";
+  if (value === "停止") return "stop";
+  return "no";
+}
+
+function positionRowClass(item) {
+  const current = Number(item.position_percent);
+  const source = Number(item.position || 0) * 100;
+  if (!current || !source) return "";
+  if (current > source) return "position-up";
+  if (current < source) return "position-down";
+  return "position-flat";
+}
+
+function positionDisplay(item) {
+  const value = Number(item.position_percent);
+  if (!value) return "--";
+  return `${value.toFixed(2)}%`;
+}
+
+function renderDisplayRow(item) {
+  return `
+    <tr class="${positionRowClass(item)}" data-code="${item.etf_code}">
+      <td><strong>${item.etf_code_display}</strong></td>
       <td>${item.index}</td>
-      <td><span class="asset ${item.asset_class === "商品类" ? "commodity" : item.asset_class === "债权类" ? "bond" : "equity"}">${item.asset_class}</span></td>
+      <td><span class="asset ${assetClassName(item.asset_class)}">${item.asset_class}</span></td>
       <td class="title-cell">${item.title}</td>
       <td>${item.us_symbol}</td>
       <td>${num(item.lof_limit, 2)}</td>
       <td>${num(item.estimated_nav)}</td>
-      <td>
-        <div class="position-cell" data-code="${item.etf_code}" data-default="${item.position > 0 ? (item.position * 100).toFixed(2) : ""}">
-          <span class="position-value">${positionDisplay(item, edits)}</span>
-          <button class="icon-btn edit-position" type="button" title="编辑仓位" aria-label="${item.etf_code} 编辑仓位">编辑</button>
-        </div>
-      </td>
+      <td><span class="position-value">${positionDisplay(item)}</span></td>
       <td>${num(item.etf_price)}</td>
       <td>${pct(item.us_change)}</td>
       <td><span class="rate ${rateClass(item)}">${pct(item.premium_rate)}</span></td>
-      <td>
-        <div class="arb-control">
-          <select
-            class="arb-select"
-            data-code="${item.etf_code}"
-            aria-label="${item.etf_code} 可否套利"
-            style="background-color:${edits[item.etf_code]?.arbitrageColor || ""}"
-          >
-            ${["不可", "可以", "观察", "停止"].map((option) => {
-              const value = edits[item.etf_code]?.arbitrage || (Math.abs(item.premium_rate) >= item.threshold ? "观察" : "不可");
-            return `<option value="${option}" ${value === option ? "selected" : ""}>${option}</option>`;
-            }).join("")}
-          </select>
-          <input
-            class="arb-color"
-            type="color"
-            value="${edits[item.etf_code]?.arbitrageColor || "#ffffff"}"
-            data-code="${item.etf_code}"
-            title="自定义颜色"
-            aria-label="${item.etf_code} 套利状态颜色"
-          >
-        </div>
-      </td>
+      <td><span class="arb-badge ${arbitrageClass(item.arbitrage)}">${item.arbitrage}</span></td>
       <td><span class="score ${scoreClass(item.score)}">${num(item.score, 2)}</span></td>
+      <td class="ops-cell">
+        <button class="link-btn share-row" type="button" data-code="${item.etf_code}">分享</button>
+        <button class="link-btn edit-row" type="button" data-code="${item.etf_code}">编辑</button>
+        <button class="link-btn danger delete-row" type="button" data-code="${item.etf_code}">删除</button>
+      </td>
     </tr>
-  `).join("");
+  `;
+}
 
-  const max = results.reduce((best, item) => Math.max(best, item.premium_rate), -Infinity);
-  const alerts = results.filter((item) => Math.abs(item.premium_rate) >= item.threshold).length;
+function inputCell(name, value, type = "text", extra = "") {
+  return `<td><input class="row-input" data-field="${name}" type="${type}" value="${String(value ?? "").replaceAll('"', "&quot;")}" ${extra}></td>`;
+}
+
+function renderEditRow(item) {
+  return `
+    <tr class="editing" data-code="${item.etf_code}">
+      ${inputCell("etf_code", item.etf_code_display)}
+      ${inputCell("index", item.index)}
+      <td>
+        <select class="row-input" data-field="asset_class">
+          ${["权益类", "商品类", "债权类"].map((value) => `<option value="${value}" ${item.asset_class === value ? "selected" : ""}>${value}</option>`).join("")}
+        </select>
+      </td>
+      ${inputCell("title", item.title)}
+      ${inputCell("us_symbol", item.us_symbol)}
+      ${inputCell("lof_limit", item.lof_limit, "number", 'step="0.01"')}
+      ${inputCell("estimated_nav", item.estimated_nav, "number", 'step="0.0001"')}
+      ${inputCell("position_percent", item.position_percent, "number", 'step="0.01" placeholder="百分比"')}
+      ${inputCell("etf_price", item.etf_price, "number", 'step="0.0001"')}
+      ${inputCell("us_change_percent", Number(item.us_change) * 100, "number", 'step="0.01"')}
+      ${inputCell("premium_rate_percent", Number(item.premium_rate) * 100, "number", 'step="0.01"')}
+      <td>
+        <select class="row-input" data-field="arbitrage">
+          ${["不可", "可以", "观察", "停止"].map((value) => `<option value="${value}" ${item.arbitrage === value ? "selected" : ""}>${value}</option>`).join("")}
+        </select>
+      </td>
+      ${inputCell("score", item.score, "number", 'step="0.01"')}
+      <td class="ops-cell">
+        <button class="link-btn save-row" type="button" data-code="${item.etf_code}">保存</button>
+        <button class="link-btn cancel-row" type="button">取消</button>
+      </td>
+    </tr>
+  `;
+}
+
+function getVisibleResults(payload) {
+  const assetOrder = { "权益类": 0, "商品类": 1, "债权类": 2 };
+  latestResults = payload.results || [];
+  const edits = loadEdits();
+  const query = searchInput.value.trim().toLowerCase();
+  return latestResults
+    .filter((item) => !edits[item.etf_code]?.deleted)
+    .map((item) => getMergedItem(item, edits))
+    .filter((item) => {
+      if (!query) return true;
+      const fields = [
+        item.etf_code_display,
+        item.index,
+        item.asset_class,
+        item.title,
+        item.us_symbol,
+        item.etf_name,
+        item.arbitrage,
+        String(item.score),
+        pct(item.premium_rate),
+      ];
+      return fields.some((field) => String(field || "").toLowerCase().includes(query));
+    })
+    .sort((a, b) => {
+      const classRank = (assetOrder[a.asset_class] ?? 99) - (assetOrder[b.asset_class] ?? 99);
+      if (classRank !== 0) return classRank;
+      return Number(b.score) - Number(a.score);
+    });
+}
+
+function renderSnapshot(payload) {
+  latestPayload = payload;
+  localStorage.removeItem(OLD_STORAGE_KEY);
+  const results = getVisibleResults(payload);
+  rowsEl.innerHTML = results.map((item) => editingCode === item.etf_code ? renderEditRow(item) : renderDisplayRow(item)).join("");
+
+  const max = results.reduce((best, item) => Math.max(best, Number(item.premium_rate)), -Infinity);
+  const alerts = results.filter((item) => Math.abs(Number(item.premium_rate)) >= item.threshold).length;
   metricCountEl.textContent = results.length;
   metricMaxEl.textContent = Number.isFinite(max) ? pct(max) : "--";
   metricAlertsEl.textContent = alerts;
@@ -150,46 +228,72 @@ async function loadDashboard() {
   }
 }
 
+function saveRow(code) {
+  const row = rowsEl.querySelector(`tr[data-code="${code}"]`);
+  const patch = {};
+  row.querySelectorAll(".row-input").forEach((input) => {
+    patch[input.dataset.field] = input.value;
+  });
+  updateEdit(code, {
+    etf_code: patch.etf_code,
+    index: patch.index,
+    asset_class: patch.asset_class,
+    title: patch.title,
+    us_symbol: patch.us_symbol,
+    lof_limit: Number(patch.lof_limit),
+    estimated_nav: Number(patch.estimated_nav),
+    position_percent: patch.position_percent,
+    etf_price: Number(patch.etf_price),
+    us_change: parsePercent(patch.us_change_percent),
+    premium_rate: parsePercent(patch.premium_rate_percent),
+    arbitrage: patch.arbitrage,
+    score: Number(patch.score),
+  });
+  editingCode = null;
+  rerenderCurrent();
+}
+
+async function shareRow(code) {
+  const edits = loadEdits();
+  const item = getMergedItem(latestResults.find((entry) => entry.etf_code === code), edits);
+  const text = `${item.etf_code_display} ${item.title} ${item.asset_class} ${item.us_symbol} 溢价率${pct(item.premium_rate)} 仓位${positionDisplay(item)} ${item.arbitrage}`;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    window.prompt("复制分享内容", text);
+  }
+}
+
 refreshBtn.addEventListener("click", loadDashboard);
 searchInput.addEventListener("input", rerenderCurrent);
-rowsEl.addEventListener("input", (event) => {
-  if (event.target.classList.contains("arb-color")) {
-    updateEdit(event.target.dataset.code, { arbitrageColor: event.target.value });
-    const select = event.target.closest(".arb-control")?.querySelector(".arb-select");
-    if (select) select.style.backgroundColor = event.target.value;
-  }
-});
-rowsEl.addEventListener("change", (event) => {
-  if (event.target.classList.contains("arb-select")) {
-    updateEdit(event.target.dataset.code, { arbitrage: event.target.value });
-  }
-});
 rowsEl.addEventListener("click", (event) => {
-  const editButton = event.target.closest(".edit-position");
-  if (!editButton) return;
-  const cell = editButton.closest(".position-cell");
-  const code = cell.dataset.code;
-  const edits = loadEdits();
-  const currentValue = edits[code]?.position ?? cell.dataset.default ?? "";
-  cell.innerHTML = `
-    <input
-      class="position-input"
-      type="number"
-      min="0"
-      step="0.01"
-      value="${currentValue}"
-      data-code="${code}"
-      aria-label="${code} 仓位"
-    >
-  `;
-  cell.querySelector(".position-input").focus();
+  const target = event.target;
+  const code = target.dataset.code;
+  if (target.classList.contains("edit-row")) {
+    editingCode = code;
+    rerenderCurrent();
+  }
+  if (target.classList.contains("cancel-row")) {
+    editingCode = null;
+    rerenderCurrent();
+  }
+  if (target.classList.contains("save-row")) {
+    saveRow(code);
+  }
+  if (target.classList.contains("delete-row")) {
+    updateEdit(code, { deleted: true });
+    if (editingCode === code) editingCode = null;
+    rerenderCurrent();
+  }
+  if (target.classList.contains("share-row")) {
+    shareRow(code);
+  }
 });
+
 rowsEl.addEventListener("keydown", (event) => {
-  if (!event.target.classList.contains("position-input") || event.key !== "Enter") return;
-  const input = event.target;
-  const code = input.dataset.code;
-  updateEdit(code, { position: input.value });
-  rerenderCurrent();
+  if (event.key !== "Enter" || !event.target.classList.contains("row-input")) return;
+  const code = event.target.closest("tr").dataset.code;
+  saveRow(code);
 });
 
 loadDashboard();
