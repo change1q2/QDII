@@ -44,22 +44,12 @@
             <h2>标的清单</h2>
             <div class="panel-tools">
               <label class="search-box">
-                <span>搜索</span>
-                <input id="searchInput" type="search" placeholder="代码 / 指数 / 产品 / 标的 / 分类">
-              </label>
-              <label class="filter-box">
-                <span>日期</span>
-                <input id="dateFilter" type="date">
+                <span>代码</span>
+                <input id="searchInput" type="search" placeholder="输入代码">
               </label>
               <label class="filter-box">
                 <span>分类</span>
                 <select id="assetFilter">
-                  <option value="">全部</option>
-                </select>
-              </label>
-              <label class="filter-box">
-                <span>指数</span>
-                <select id="indexFilter">
                   <option value="">全部</option>
                 </select>
               </label>
@@ -77,6 +67,15 @@
                   <option value="可以">可以</option>
                   <option value="观察">观察</option>
                   <option value="停止">停止</option>
+                </select>
+              </label>
+              <label class="filter-box">
+                <span>评分</span>
+                <select id="scoreFilter">
+                  <option value="">全部</option>
+                  <option value="40">≥40</option>
+                  <option value="15">≥15</option>
+                  <option value="0">≥0</option>
                 </select>
               </label>
               <button id="newRowBtn" type="button">新建</button>

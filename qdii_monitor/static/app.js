@@ -7,11 +7,10 @@ const metricMaxEl = document.getElementById("metricMax");
 const metricAlertsEl = document.getElementById("metricAlerts");
 const metricSourceEl = document.getElementById("metricSource");
 const searchInput = document.getElementById("searchInput");
-const dateFilter = document.getElementById("dateFilter");
 const assetFilter = document.getElementById("assetFilter");
-const indexFilter = document.getElementById("indexFilter");
 const symbolFilter = document.getElementById("symbolFilter");
 const arbFilter = document.getElementById("arbFilter");
+const scoreFilter = document.getElementById("scoreFilter");
 const newRowBtn = document.getElementById("newRowBtn");
 
 let latestResults = [];
@@ -222,25 +221,15 @@ function getVisibleResults(payload) {
     .map((item) => getMergedItem(item, edits))
     .filter((item) => {
       if (!query) return true;
-      const fields = [
-        item.etf_code_display,
-        item.index,
-        item.asset_class,
-        item.title,
-        item.us_symbol,
-        item.etf_name,
-        item.arbitrage,
-        String(item.score),
-        pct(item.premium_rate),
-      ];
-      return fields.some((field) => String(field || "").toLowerCase().includes(query));
+      return String(item.etf_code_display || item.etf_code || "").toLowerCase().includes(query);
     })
-    .filter((item) => !dateFilter.value || String(item.nav_date || item.timestamp || "").startsWith(dateFilter.value))
     .filter((item) => !assetFilter.value || item.asset_class === assetFilter.value)
-    .filter((item) => !indexFilter.value || item.index === indexFilter.value)
     .filter((item) => !symbolFilter.value || item.us_symbol === symbolFilter.value)
     .filter((item) => !arbFilter.value || item.arbitrage === arbFilter.value)
+    .filter((item) => !scoreFilter.value || Number(item.score) >= Number(scoreFilter.value))
     .sort((a, b) => {
+      if (a.is_custom && !b.is_custom) return -1;
+      if (!a.is_custom && b.is_custom) return 1;
       if (sortState.field) {
         const direction = sortState.direction === "asc" ? 1 : -1;
         const getters = {
@@ -264,7 +253,6 @@ function setSelectOptions(select, values) {
 
 function refreshFilterOptions(results) {
   setSelectOptions(assetFilter, [...new Set(results.map((item) => item.asset_class).filter(Boolean))]);
-  setSelectOptions(indexFilter, [...new Set(results.map((item) => item.index).filter(Boolean))].sort());
   setSelectOptions(symbolFilter, [...new Set(results.map((item) => item.us_symbol).filter(Boolean))].sort());
 }
 
@@ -350,7 +338,7 @@ async function shareRow(code) {
 
 refreshBtn.addEventListener("click", loadDashboard);
 searchInput.addEventListener("input", rerenderCurrent);
-[dateFilter, assetFilter, indexFilter, symbolFilter, arbFilter].forEach((control) => {
+[assetFilter, symbolFilter, arbFilter, scoreFilter].forEach((control) => {
   control.addEventListener("change", rerenderCurrent);
 });
 document.querySelectorAll(".sort-btn").forEach((button) => {
