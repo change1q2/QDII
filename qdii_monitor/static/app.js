@@ -7,10 +7,17 @@ const metricMaxEl = document.getElementById("metricMax");
 const metricAlertsEl = document.getElementById("metricAlerts");
 const metricSourceEl = document.getElementById("metricSource");
 const searchInput = document.getElementById("searchInput");
+const dateFilter = document.getElementById("dateFilter");
+const assetFilter = document.getElementById("assetFilter");
+const indexFilter = document.getElementById("indexFilter");
+const symbolFilter = document.getElementById("symbolFilter");
+const arbFilter = document.getElementById("arbFilter");
+const newRowBtn = document.getElementById("newRowBtn");
 
 let latestResults = [];
 let latestPayload = null;
 let editingCode = null;
+let sortState = { field: "", direction: "desc" };
 const STORAGE_KEY = "qdii-dashboard-edits-v2";
 const OLD_STORAGE_KEY = "qdii-dashboard-edits-v1";
 
@@ -32,6 +39,16 @@ function updateEdit(code, patch) {
   saveEdits(edits);
 }
 
+function getCustomRows(edits) {
+  return Array.isArray(edits.__customRows) ? edits.__customRows : [];
+}
+
+function saveCustomRows(rows) {
+  const edits = loadEdits();
+  edits.__customRows = rows;
+  saveEdits(edits);
+}
+
 function pct(value) {
   return `${(Number(value) * 100).toFixed(2)}%`;
 }
@@ -50,7 +67,7 @@ function getMergedItem(item, edits) {
   const edit = edits[item.etf_code] || {};
   return {
     ...item,
-    etf_code_display: edit.etf_code ?? item.etf_code,
+    etf_code_display: edit.etf_code ?? item.etf_code_display ?? item.etf_code,
     index: edit.index ?? item.index,
     asset_class: edit.asset_class ?? item.asset_class,
     title: edit.title ?? item.title,
@@ -63,6 +80,35 @@ function getMergedItem(item, edits) {
     premium_rate: edit.premium_rate ?? item.premium_rate,
     arbitrage: edit.arbitrage ?? (Math.abs(item.premium_rate) >= item.threshold ? "观察" : "不可"),
     score: edit.score ?? item.score,
+    nav_date: edit.nav_date ?? item.nav_date,
+    timestamp: edit.timestamp ?? item.timestamp,
+    is_custom: item.is_custom || false,
+  };
+}
+
+function makeCustomRow() {
+  const code = `NEW${Date.now()}`;
+  return {
+    timestamp: new Date().toISOString().slice(0, 19),
+    etf_code: code,
+    etf_code_display: code,
+    etf_name: "",
+    index: "",
+    asset_class: "权益类",
+    title: "",
+    us_symbol: "",
+    lof_limit: 0,
+    estimated_nav: 0,
+    position: 0,
+    position_percent: "",
+    etf_price: 0,
+    us_change: 0,
+    premium_rate: 0,
+    arbitrage: "不可",
+    score: 0,
+    threshold: 0.01,
+    nav_date: new Date().toISOString().slice(0, 10),
+    is_custom: true,
   };
 }
 
@@ -168,8 +214,8 @@ function renderEditRow(item) {
 
 function getVisibleResults(payload) {
   const assetOrder = { "权益类": 0, "商品类": 1, "债权类": 2 };
-  latestResults = payload.results || [];
   const edits = loadEdits();
+  latestResults = [...(payload.results || []), ...getCustomRows(edits)];
   const query = searchInput.value.trim().toLowerCase();
   return latestResults
     .filter((item) => !edits[item.etf_code]?.deleted)
@@ -189,16 +235,47 @@ function getVisibleResults(payload) {
       ];
       return fields.some((field) => String(field || "").toLowerCase().includes(query));
     })
+    .filter((item) => !dateFilter.value || String(item.nav_date || item.timestamp || "").startsWith(dateFilter.value))
+    .filter((item) => !assetFilter.value || item.asset_class === assetFilter.value)
+    .filter((item) => !indexFilter.value || item.index === indexFilter.value)
+    .filter((item) => !symbolFilter.value || item.us_symbol === symbolFilter.value)
+    .filter((item) => !arbFilter.value || item.arbitrage === arbFilter.value)
     .sort((a, b) => {
+      if (sortState.field) {
+        const direction = sortState.direction === "asc" ? 1 : -1;
+        const getters = {
+          position: (item) => Number(item.position_percent) || 0,
+          score: (item) => Number(item.score) || 0,
+          premium: (item) => Number(item.premium_rate) || 0,
+        };
+        return (getters[sortState.field](a) - getters[sortState.field](b)) * direction;
+      }
       const classRank = (assetOrder[a.asset_class] ?? 99) - (assetOrder[b.asset_class] ?? 99);
       if (classRank !== 0) return classRank;
       return Number(b.score) - Number(a.score);
     });
 }
 
+function setSelectOptions(select, values) {
+  const current = select.value;
+  select.innerHTML = `<option value="">全部</option>${values.map((value) => `<option value="${value}">${value}</option>`).join("")}`;
+  if (values.includes(current)) select.value = current;
+}
+
+function refreshFilterOptions(results) {
+  setSelectOptions(assetFilter, [...new Set(results.map((item) => item.asset_class).filter(Boolean))]);
+  setSelectOptions(indexFilter, [...new Set(results.map((item) => item.index).filter(Boolean))].sort());
+  setSelectOptions(symbolFilter, [...new Set(results.map((item) => item.us_symbol).filter(Boolean))].sort());
+}
+
 function renderSnapshot(payload) {
   latestPayload = payload;
   localStorage.removeItem(OLD_STORAGE_KEY);
+  const edits = loadEdits();
+  const allMerged = [...(payload.results || []), ...getCustomRows(edits)]
+    .filter((item) => !edits[item.etf_code]?.deleted)
+    .map((item) => getMergedItem(item, edits));
+  refreshFilterOptions(allMerged);
   const results = getVisibleResults(payload);
   rowsEl.innerHTML = results.map((item) => editingCode === item.etf_code ? renderEditRow(item) : renderDisplayRow(item)).join("");
 
@@ -234,7 +311,7 @@ function saveRow(code) {
   row.querySelectorAll(".row-input").forEach((input) => {
     patch[input.dataset.field] = input.value;
   });
-  updateEdit(code, {
+  const patchToSave = {
     etf_code: patch.etf_code,
     index: patch.index,
     asset_class: patch.asset_class,
@@ -248,7 +325,14 @@ function saveRow(code) {
     premium_rate: parsePercent(patch.premium_rate_percent),
     arbitrage: patch.arbitrage,
     score: Number(patch.score),
-  });
+  };
+  const existing = latestResults.find((entry) => entry.etf_code === code);
+  if (existing?.is_custom) {
+    const rows = getCustomRows(loadEdits()).map((row) => row.etf_code === code ? { ...row, ...patchToSave, etf_code_display: patch.etf_code } : row);
+    saveCustomRows(rows);
+  } else {
+    updateEdit(code, patchToSave);
+  }
   editingCode = null;
   rerenderCurrent();
 }
@@ -266,6 +350,25 @@ async function shareRow(code) {
 
 refreshBtn.addEventListener("click", loadDashboard);
 searchInput.addEventListener("input", rerenderCurrent);
+[dateFilter, assetFilter, indexFilter, symbolFilter, arbFilter].forEach((control) => {
+  control.addEventListener("change", rerenderCurrent);
+});
+document.querySelectorAll(".sort-btn").forEach((button) => {
+  button.addEventListener("click", () => {
+    const field = button.dataset.sort;
+    sortState = {
+      field,
+      direction: sortState.field === field && sortState.direction === "desc" ? "asc" : "desc",
+    };
+    rerenderCurrent();
+  });
+});
+newRowBtn.addEventListener("click", () => {
+  const row = makeCustomRow();
+  saveCustomRows([row, ...getCustomRows(loadEdits())]);
+  editingCode = row.etf_code;
+  rerenderCurrent();
+});
 rowsEl.addEventListener("click", (event) => {
   const target = event.target;
   const code = target.dataset.code;
@@ -281,7 +384,12 @@ rowsEl.addEventListener("click", (event) => {
     saveRow(code);
   }
   if (target.classList.contains("delete-row")) {
-    updateEdit(code, { deleted: true });
+    const existing = latestResults.find((entry) => entry.etf_code === code);
+    if (existing?.is_custom) {
+      saveCustomRows(getCustomRows(loadEdits()).filter((row) => row.etf_code !== code));
+    } else {
+      updateEdit(code, { deleted: true });
+    }
     if (editingCode === code) editingCode = null;
     rerenderCurrent();
   }

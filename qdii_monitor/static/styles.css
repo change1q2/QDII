@@ -175,8 +175,26 @@ button:disabled {
   font-size: 13px;
 }
 
+.filter-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .search-box input {
   width: min(360px, 48vw);
+}
+
+.filter-box input,
+.filter-box select {
+  width: 116px;
+}
+
+.search-box input,
+.filter-box input,
+.filter-box select {
   height: 36px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -187,6 +205,8 @@ button:disabled {
 }
 
 .search-box input:focus,
+.filter-box input:focus,
+.filter-box select:focus,
 .row-input:focus {
   border-color: var(--blue);
   box-shadow: 0 0 0 3px rgba(34, 103, 166, 0.14);
@@ -198,7 +218,7 @@ button:disabled {
 
 table {
   width: 100%;
-  min-width: 1460px;
+  min-width: 1520px;
   border-collapse: collapse;
 }
 
@@ -215,6 +235,22 @@ th {
   font-size: 12px;
   font-weight: 700;
   background: #f8fafb;
+}
+
+.sort-btn {
+  height: auto;
+  min-width: auto;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 0;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.sort-btn::after {
+  content: " ↕";
+  color: #9aa5b2;
 }
 
 th:first-child,

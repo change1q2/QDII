@@ -47,6 +47,39 @@
                 <span>搜索</span>
                 <input id="searchInput" type="search" placeholder="代码 / 指数 / 产品 / 标的 / 分类">
               </label>
+              <label class="filter-box">
+                <span>日期</span>
+                <input id="dateFilter" type="date">
+              </label>
+              <label class="filter-box">
+                <span>分类</span>
+                <select id="assetFilter">
+                  <option value="">全部</option>
+                </select>
+              </label>
+              <label class="filter-box">
+                <span>指数</span>
+                <select id="indexFilter">
+                  <option value="">全部</option>
+                </select>
+              </label>
+              <label class="filter-box">
+                <span>标的</span>
+                <select id="symbolFilter">
+                  <option value="">全部</option>
+                </select>
+              </label>
+              <label class="filter-box">
+                <span>套利</span>
+                <select id="arbFilter">
+                  <option value="">全部</option>
+                  <option value="不可">不可</option>
+                  <option value="可以">可以</option>
+                  <option value="观察">观察</option>
+                  <option value="停止">停止</option>
+                </select>
+              </label>
+              <button id="newRowBtn" type="button">新建</button>
               <span id="cycleInfo">--</span>
             </div>
           </div>
@@ -61,12 +94,12 @@
                   <th>关联标的</th>
                   <th>LOF 单日上限(元)</th>
                   <th>T0 净值模拟</th>
-                  <th>仓位</th>
+                  <th><button class="sort-btn" type="button" data-sort="position">仓位</button></th>
                   <th>现价</th>
                   <th>实时涨跌幅</th>
-                  <th>溢价率实时</th>
+                  <th><button class="sort-btn" type="button" data-sort="premium">溢价率实时</button></th>
                   <th>可否套利</th>
-                  <th>合计交易评分</th>
+                  <th><button class="sort-btn" type="button" data-sort="score">合计交易评分</button></th>
                   <th>操作</th>
                 </tr>
               </thead>
